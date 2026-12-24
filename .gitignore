@@ -44,3 +44,6 @@ app-example
 /android
 branch_structure.json
 .expo-tmp-web/
+
+# Local MCP config (may hold tokens)
+.cursor/mcp.json

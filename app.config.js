@@ -4,7 +4,7 @@ module.exports = ({ config }) => ({
 
   android: {
     ...config.android,
-    package: "com.erudite.app",
+    package: "com.eaic.erudite",
   },
 
   extra: {
@@ -17,7 +17,7 @@ module.exports = ({ config }) => ({
 
   ios: {
     ...config.ios,
-    bundleIdentifier: "com.erudite.app",
+    bundleIdentifier: "com.eaic.erudite",
     infoPlist: {
       ...config.ios?.infoPlist,
       LSApplicationQueriesSchemes: ["comgooglemaps", "googlemaps"],
