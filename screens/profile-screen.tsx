@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,14 +18,16 @@ const joinedFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 export default function ProfileScreen() {
-  const { profile, signOut } = useAuth();
+  const router = useRouter();
+  const { profile } = useAuth();
   const { contentBottomPadding } = useTabBarSpacing();
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
   const [loadingStats, setLoadingStats] = useState(true);
   const [syncingContacts, setSyncingContacts] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const openSettings = () => router.push('/settings' as never);
 
   const loadStats = useCallback(async () => {
     if (!profile) {
@@ -83,22 +86,10 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleSignOut() {
-    setSigningOut(true);
-
-    try {
-      await signOut();
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'Unable to sign out right now.');
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   const joinedLabel = profile?.created_at
     ? `Joined ${joinedFormatter.format(new Date(profile.created_at))}`
     : 'Joined recently';
-  const phoneLabel = profile?.phone_last4 ? `Phone ending ${profile.phone_last4}` : 'Phone pending';
+  const phoneLabel = profile?.phone_last4 ? `Phone ending ${profile.phone_last4}` : null;
   const bio =
     profile?.bio ??
     'Send a direct message to anyone on Erudite.';
@@ -128,11 +119,11 @@ export default function ProfileScreen() {
                 accessibilityLabel="Sync contacts"
               />
               <IconActionButton
-                icon="log-out-outline"
-                onPress={handleSignOut}
-                disabled={signingOut}
-                busy={signingOut}
-                accessibilityLabel="Sign out"
+                icon="settings-outline"
+                onPress={openSettings}
+                disabled={false}
+                busy={false}
+                accessibilityLabel="Settings"
               />
             </View>
           </View>
@@ -164,7 +155,7 @@ export default function ProfileScreen() {
 
             <View style={styles.metaRow}>
               <MetaPill icon="calendar-outline" label={joinedLabel} />
-              <MetaPill icon="call-outline" label={phoneLabel} />
+              {phoneLabel ? <MetaPill icon="call-outline" label={phoneLabel} /> : null}
             </View>
 
             <View style={styles.statsRow}>
@@ -198,21 +189,10 @@ export default function ProfileScreen() {
               </Pressable>
 
               <Pressable
-                onPress={handleSignOut}
-                disabled={signingOut}
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  signingOut && styles.buttonDisabled,
-                  pressed && !signingOut && styles.pressed,
-                ]}>
-                {signingOut ? (
-                  <ActivityIndicator size="small" color={theme.colors.text} />
-                ) : (
-                  <>
-                    <Ionicons name="log-out-outline" size={14} color={theme.colors.text} />
-                    <Text style={styles.secondaryButtonLabel}>Sign out</Text>
-                  </>
-                )}
+                onPress={openSettings}
+                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+                <Ionicons name="settings-outline" size={14} color={theme.colors.text} />
+                <Text style={styles.secondaryButtonLabel}>Settings</Text>
               </Pressable>
             </View>
           </View>

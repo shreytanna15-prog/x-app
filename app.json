@@ -71,8 +71,7 @@
       "expo-localization",
       "expo-audio",
       "expo-secure-store",
-      "@livekit/react-native-expo-plugin",
-      "@clerk/expo"
+      "@livekit/react-native-expo-plugin"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as WebBrowser from 'expo-web-browser';
 import type { ComponentProps } from 'react';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
@@ -16,25 +17,25 @@ import {
 } from 'react-native';
 
 import { ScreenShell } from '@/components/screen-shell';
+import { PRIVACY_URL, TERMS_URL } from '@/constants/legal';
 import { theme } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { getErrorMessage } from '@/lib/error-message';
 import { getSupabaseSetupMessage, isSupabaseConfigured } from '@/lib/supabase';
 
+WebBrowser.maybeCompleteAuthSession();
+
 type Mode = 'sign-in' | 'sign-up';
 
 export default function SignInScreen() {
-  const { signIn, signUp, setupIssue } = useAuth();
+  const { signIn, signUp, signInWithGoogle, setupIssue } = useAuth();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [username, setUsername] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
-  const usernameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const scrollViewRef = useRef<ScrollView>(null);
@@ -93,34 +94,42 @@ export default function SignInScreen() {
     setSubmitting(true);
     setFeedback(null);
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
+      if (!normalizedEmail || !password) {
+        throw new Error('Email and password are required.');
+      }
+
       if (isSignUp) {
-        if (!fullName.trim() || !username.trim()) {
-          throw new Error('Name and username are required to create your profile.');
-        }
-
-        if (!email.trim() || !password.trim()) {
-          throw new Error('Email and password are required.');
-        }
-
-        await signUp({
-          email: email.trim(),
-          password,
-          fullName: fullName.trim(),
-          username: username.trim().replace(/^@+/, ''),
-        });
-
-        try {
-          await signIn(email.trim(), password);
-        } catch {
-          // If already signed in
-        }
+        await signUp({ email: normalizedEmail, password });
         return;
       }
 
-      await signIn(email.trim(), password);
+      await signIn(normalizedEmail, password);
     } catch (error) {
       console.warn('[auth] sign-in/sign-up failed', error);
+      setFeedback(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleGoogle() {
+    const setupMessage = setupIssue ?? getSupabaseSetupMessage();
+
+    if (setupMessage) {
+      setFeedback(setupMessage);
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback(null);
+
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      console.warn('[auth] google sign-in failed', error);
       setFeedback(getErrorMessage(error));
     } finally {
       setSubmitting(false);
@@ -186,38 +195,6 @@ export default function SignInScreen() {
               })}
             </View>
 
-            {isSignUp ? (
-              <>
-                <InputField
-                  label="Full name"
-                  value={fullName}
-                  onChangeText={setFullName}
-                  autoCapitalize="words"
-                  autoCorrect={false}
-                  placeholder="Your full name"
-                  textContentType="name"
-                  returnKeyType="next"
-                  onSubmitEditing={() => usernameRef.current?.focus()}
-                  onLayout={(e) => handleFieldLayout('fullName', e.nativeEvent.layout.y)}
-                  onFocus={() => scrollToField('fullName')}
-                />
-                <InputField
-                  ref={usernameRef}
-                  label="Username"
-                  value={username}
-                  onChangeText={setUsername}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="@erudite"
-                  textContentType="username"
-                  returnKeyType="next"
-                  onSubmitEditing={() => emailRef.current?.focus()}
-                  onLayout={(e) => handleFieldLayout('username', e.nativeEvent.layout.y)}
-                  onFocus={() => scrollToField('username')}
-                />
-              </>
-            ) : null}
-
             <InputField
               ref={emailRef}
               label="Email"
@@ -242,22 +219,7 @@ export default function SignInScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               placeholder="At least 6 characters"
-              textContentType="password"
-              returnKeyType="done"
-              onSubmitEditing={handleSubmit}
-              onLayout={(e) => handleFieldLayout('password', e.nativeEvent.layout.y)}
-              onFocus={() => scrollToField('password')}
-            />
-            <InputField
-              ref={passwordRef}
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="At least 6 characters"
-              textContentType="password"
+              textContentType={isSignUp ? 'newPassword' : 'password'}
               returnKeyType="done"
               onSubmitEditing={handleSubmit}
               onLayout={(e) => handleFieldLayout('password', e.nativeEvent.layout.y)}
@@ -287,7 +249,37 @@ export default function SignInScreen() {
                 <Text style={styles.submitLabel}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
               )}
             </Pressable>
+
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerLabel}>or</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <Pressable
+              onPress={handleGoogle}
+              disabled={submitting}
+              style={({ pressed }) => [
+                styles.googleButton,
+                submitting && styles.submitButtonDisabled,
+                pressed && !submitting && styles.pressed,
+              ]}>
+              <Ionicons name="logo-google" size={18} color={theme.colors.text} />
+              <Text style={styles.googleLabel}>Continue with Google</Text>
+            </Pressable>
           </View>
+
+          <Text style={styles.legalText}>
+            By continuing you agree to the{' '}
+            <Text style={styles.legalLink} onPress={() => void WebBrowser.openBrowserAsync(TERMS_URL)}>
+              Terms
+            </Text>{' '}
+            and{' '}
+            <Text style={styles.legalLink} onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_URL)}>
+              Privacy Policy
+            </Text>
+            .
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenShell>
@@ -486,5 +478,42 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.82,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: theme.colors.border,
+  },
+  dividerLabel: {
+    ...theme.typeScale.caption,
+    color: theme.colors.textMuted,
+  },
+  googleButton: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  googleLabel: {
+    ...theme.typeScale.bodyStrong,
+    color: theme.colors.text,
+  },
+  legalText: {
+    ...theme.typeScale.caption,
+    color: theme.colors.textMuted,
+    textAlign: 'center',
+  },
+  legalLink: {
+    color: theme.colors.accent,
   },
 });

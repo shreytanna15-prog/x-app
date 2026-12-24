@@ -2,7 +2,7 @@ import { Stack, ThemeProvider, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -10,11 +10,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { theme, navigationTheme } from "@/constants/theme";
 import { useAuth } from "@/hooks/use-auth";
 import { isAuthSkipped } from "@/lib/auth-config";
-import { clerkTokenCache } from "@/lib/clerk/token-cache";
-import { clerkPublishableKey, isClerkConfigured } from "@/lib/clerk-config";
 import { AuthProvider } from "@/providers/auth-provider";
 import { PresenceProvider } from "@/providers/presence-provider";
-import { ClerkProvider } from "@clerk/expo";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,32 +22,55 @@ export const unstable_settings = {
 function AppNavigation() {
   const router = useRouter();
   const segments = useSegments();
-  const { initializing, session, setupIssue } = useAuth();
+  const {
+    initializing,
+    session,
+    profile,
+    setupIssue,
+    needsOnboarding,
+    refreshProfile,
+    signOut,
+  } = useAuth();
 
   useEffect(() => {
     if (initializing) {
       return;
     }
 
+    const firstSegment = segments[0] as string | undefined;
+    const onSignInScreen = firstSegment === "sign-in";
+    const onOnboardingScreen = firstSegment === "onboarding";
+
     if (isAuthSkipped) {
-      const onSignInScreen = (segments[0] as string | undefined) === "sign-in";
-      if (onSignInScreen) {
+      if (onSignInScreen || onOnboardingScreen) {
         router.replace("/(tabs)" as never);
       }
       return;
     }
 
-    const onSignInScreen = (segments[0] as string | undefined) === "sign-in";
-
-    if (!session && !onSignInScreen) {
-      router.replace("/sign-in" as never);
+    if (!session) {
+      if (!onSignInScreen) {
+        router.replace("/sign-in" as never);
+      }
       return;
     }
 
-    if (session && onSignInScreen) {
+    if (needsOnboarding) {
+      if (!onOnboardingScreen) {
+        router.replace("/onboarding" as never);
+      }
+      return;
+    }
+
+    // Signed in but the profile is still loading: wait before leaving sign-in.
+    if (!profile) {
+      return;
+    }
+
+    if (onSignInScreen || onOnboardingScreen) {
       router.replace("/(tabs)" as never);
     }
-  }, [initializing, router, segments, session]);
+  }, [initializing, needsOnboarding, profile, router, segments, session]);
 
   useEffect(() => {
     if (!initializing) {
@@ -75,6 +95,20 @@ function AppNavigation() {
       <View style={styles.loadingState}>
         <Text style={styles.loadingTitle}>Setup incomplete</Text>
         <Text style={styles.loadingBody}>{setupIssue}</Text>
+        <View style={styles.setupActions}>
+          <Pressable
+            onPress={() => void refreshProfile()}
+            style={({ pressed }) => [styles.setupButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.setupButtonLabel}>Try again</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void signOut().catch(() => undefined)}
+            style={({ pressed }) => [styles.setupButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.setupButtonLabel}>Sign out</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -91,7 +125,20 @@ function AppNavigation() {
         name="sign-in"
         options={{ animation: "fade_from_bottom" }}
       />
+      <Stack.Screen
+        name="onboarding"
+        options={{ animation: "fade_from_bottom", gestureEnabled: false }}
+      />
+      <Stack.Screen name="auth/callback" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="settings"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
+        name="edit-profile"
+        options={{ animation: "slide_from_right" }}
+      />
       <Stack.Screen
         name="create-post"
         options={{
@@ -137,17 +184,6 @@ function AppShell() {
 }
 
 export default function RootLayout() {
-  if (isClerkConfigured && !isAuthSkipped) {
-    return (
-      <ClerkProvider
-        publishableKey={clerkPublishableKey}
-        tokenCache={clerkTokenCache}
-      >
-        <AppShell />
-      </ClerkProvider>
-    );
-  }
-
   return <AppShell />;
 }
 
@@ -168,5 +204,25 @@ const styles = StyleSheet.create({
     ...theme.typeScale.subhead,
     color: theme.colors.textMuted,
     textAlign: "center",
+  },
+  setupActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  setupButton: {
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: 10,
+  },
+  setupButtonLabel: {
+    ...theme.typeScale.bodyStrong,
+    color: theme.colors.text,
+  },
+  pressed: {
+    opacity: 0.82,
   },
 });

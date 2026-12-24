@@ -11,12 +11,10 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "livekit-server": "node scripts/livekit-token-server.mjs",
-    "clerk:enable-sms-countries": "node scripts/enable-clerk-sms-countries.mjs",
     "db:sync": "node scripts/sync-db.mjs",
     "build:android:preview": "eas-cli build -p android --profile preview"
   },
   "dependencies": {
-    "@clerk/expo": "^3.5.3",
     "@expo/vector-icons": "^15.0.3",
     "@livekit/components-react": "^2.9.21",
     "@livekit/components-styles": "^1.2.0",

@@ -2,10 +2,12 @@ export type AuthProfile = {
   id: string;
   full_name: string;
   username: string;
-  phone_number: string;
-  phone_last4: string;
+  phone_number: string | null;
+  phone_last4: string | null;
   avatar_path: string | null;
   bio: string | null;
+  onboarded_at?: string | null;
+  terms_accepted_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -98,7 +100,15 @@ export type SyncedContactPayload = {
 export type SignUpPayload = {
   email: string;
   password: string;
+};
+
+export type OnboardingInput = {
   fullName: string;
   username: string;
-  phoneNumber?: string;
+};
+
+export type ProfileUpdateInput = {
+  fullName: string;
+  username: string;
+  bio: string | null;
 };

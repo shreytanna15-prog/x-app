@@ -4,15 +4,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 
 import { isAuthSkipped } from "@/lib/auth-config";
-import { getAuthAccessToken } from "@/lib/auth-session";
-import { isClerkConfigured } from "@/lib/clerk-config";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-// Clerk supplies JWTs via accessToken. Supabase email/password auth needs the
-// built-in session instead, so only enable the override for Clerk.
-const useClerkAccessToken = isClerkConfigured && !isAuthSkipped;
-
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 export const supabaseSchemaSetupMessage =
   "Run the SQL in supabase/schema.sql in your Supabase project so profiles, posts, and the required media buckets exist.";
@@ -47,6 +41,13 @@ export function getSupabaseSetupMessage(error?: unknown) {
 
     if (message?.includes("Bucket not found")) {
       return supabaseSchemaSetupMessage;
+    }
+
+    if (
+      message?.includes("onboarded_at") ||
+      message?.includes("terms_accepted_at")
+    ) {
+      return "Run supabase/auth-v1-migration.sql in your Supabase project, then restart the app.";
     }
   }
 
@@ -88,12 +89,8 @@ export const supabase = createClient(
   supabaseUrl ?? "https://placeholder.supabase.co",
   supabaseAnonKey ?? "placeholder-anon-key",
   {
-    ...(useClerkAccessToken
-      ? {
-          accessToken: async () => getAuthAccessToken(),
-        }
-      : {}),
     auth: {
+      flowType: "pkce",
       storage: isAuthSkipped ? undefined : authStorage,
       autoRefreshToken: !isAuthSkipped && (isBrowserRuntime || isReactNativeRuntime),
       persistSession: !isAuthSkipped && Boolean(authStorage),

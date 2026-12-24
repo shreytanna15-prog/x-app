@@ -1,4 +1,3 @@
-import { useAuth as useClerkAuth } from "@clerk/expo";
 import type { PropsWithChildren } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -6,7 +5,6 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { theme } from "@/constants/theme";
 import { isAuthSkipped, skipAuthSession } from "@/lib/auth-config";
 import { configureAuthSession } from "@/lib/auth-session";
-import { isClerkConfigured } from "@/lib/clerk-config";
 import { bootstrapSkipAuthProfile } from "@/lib/skip-auth-bootstrap";
 import { supabase } from "@/lib/supabase";
 import { AuthContext } from "@/providers/auth-context";
@@ -16,11 +14,19 @@ import type { AuthProfile, SignUpPayload } from "@/types/messaging";
 export { useAuthContext } from "@/providers/auth-context";
 
 async function unsupportedEmailSignIn(_email: string, _password: string) {
-  throw new Error("Use the phone verification form to sign in.");
+  throw new Error("Sign-in is disabled while EXPO_PUBLIC_SKIP_AUTH is on.");
 }
 
 async function unsupportedEmailSignUp(_payload: SignUpPayload) {
-  throw new Error("Use the phone verification form to create an account.");
+  throw new Error("Sign-up is disabled while EXPO_PUBLIC_SKIP_AUTH is on.");
+}
+
+async function unsupportedGoogleSignIn() {
+  throw new Error("Sign-in is disabled while EXPO_PUBLIC_SKIP_AUTH is on.");
+}
+
+async function unsupportedAccountChange() {
+  throw new Error("Account changes are disabled while EXPO_PUBLIC_SKIP_AUTH is on.");
 }
 
 function SkipAuthProvider({ children }: PropsWithChildren) {
@@ -34,7 +40,7 @@ function SkipAuthProvider({ children }: PropsWithChildren) {
     void (async () => {
       try {
         await supabase.auth.signOut({ scope: "local" });
-      } catch (_) {}
+      } catch {}
 
       const resolvedProfile = await bootstrapSkipAuthProfile();
 
@@ -70,8 +76,13 @@ function SkipAuthProvider({ children }: PropsWithChildren) {
       profile,
       initializing,
       setupIssue,
+      needsOnboarding: false,
       signIn: unsupportedEmailSignIn,
       signUp: unsupportedEmailSignUp,
+      signInWithGoogle: unsupportedGoogleSignIn,
+      completeOnboarding: unsupportedAccountChange,
+      updateProfile: unsupportedAccountChange,
+      deleteAccount: unsupportedAccountChange,
       signOut: async () => undefined,
       refreshProfile: async () => {
         const nextProfile = await bootstrapSkipAuthProfile();
@@ -109,57 +120,9 @@ function SkipAuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-function UnsignedAuthProvider({ children }: PropsWithChildren) {
-  const value = useMemo(
-    () => ({
-      session: null,
-      profile: null,
-      initializing: false,
-      setupIssue: null,
-      signIn: unsupportedEmailSignIn,
-      signUp: unsupportedEmailSignUp,
-      signOut: async () => undefined,
-      refreshProfile: async () => undefined,
-    }),
-    [],
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-function ClerkBackedAuthProvider({ children }: PropsWithChildren) {
-  const { isSignedIn, isLoaded } = useClerkAuth();
-
-  if (!isLoaded) {
-    return (
-      <View style={styles.loadingState}>
-        <ActivityIndicator size="small" color={theme.colors.accent} />
-        <Text style={styles.loadingTitle}>Restoring your session...</Text>
-      </View>
-    );
-  }
-
-  if (isSignedIn) {
-    const { ClerkAuthProvider } =
-      require("@/providers/clerk-auth-provider") as typeof import("@/providers/clerk-auth-provider");
-
-    return <ClerkAuthProvider>{children}</ClerkAuthProvider>;
-  }
-
-  if (isAuthSkipped) {
-    return <SkipAuthProvider>{children}</SkipAuthProvider>;
-  }
-
-  return <UnsignedAuthProvider>{children}</UnsignedAuthProvider>;
-}
-
 export function AuthProvider({ children }: PropsWithChildren) {
   if (isAuthSkipped) {
     return <SkipAuthProvider>{children}</SkipAuthProvider>;
-  }
-
-  if (isClerkConfigured) {
-    return <ClerkBackedAuthProvider>{children}</ClerkBackedAuthProvider>;
   }
 
   return <SupabaseAuthProvider>{children}</SupabaseAuthProvider>;
