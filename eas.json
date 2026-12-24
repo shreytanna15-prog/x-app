@@ -1,0 +1,36 @@
+{
+  "cli": {
+    "version": ">= 16.24.1",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://spedvaoghluavzffdhpr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwZWR2YW9naGx1YXZ6ZmZkaHByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzI4ODEsImV4cCI6MjEwNTkwODg4MX0.7iuisX034ahbETo3AuR6ns3WdiYO93cxY8ibGStUEjI",
+        "EXPO_PUBLIC_SKIP_AUTH": "false"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://spedvaoghluavzffdhpr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwZWR2YW9naGx1YXZ6ZmZkaHByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzI4ODEsImV4cCI6MjEwNTkwODg4MX0.7iuisX034ahbETo3AuR6ns3WdiYO93cxY8ibGStUEjI",
+        "EXPO_PUBLIC_SKIP_AUTH": "false"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
