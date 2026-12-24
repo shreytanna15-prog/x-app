@@ -64,6 +64,32 @@ if (!isSupabaseConfigured) {
   );
 }
 
+/**
+ * Asks Supabase whether an OAuth provider is switched on, so we never open the
+ * browser on Supabase's raw JSON "provider is not enabled" error page.
+ * Returns null when the answer is unknown (e.g. offline), so callers can still try.
+ */
+export async function isAuthProviderEnabled(provider: string): Promise<boolean | null> {
+  if (!isSupabaseConfigured) {
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: supabaseAnonKey! },
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const settings = (await response.json()) as { external?: Record<string, boolean> };
+    return settings.external?.[provider] === true;
+  } catch {
+    return null;
+  }
+}
+
 const isReactNativeRuntime =
   typeof navigator !== "undefined" && navigator.product === "ReactNative";
 const isBrowserRuntime = typeof window !== "undefined";

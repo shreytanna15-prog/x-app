@@ -12,7 +12,11 @@ import {
 
 import { configureAuthSession } from "@/lib/auth-session";
 import { getErrorMessage } from "@/lib/error-message";
-import { getSupabaseSetupMessage, supabase } from "@/lib/supabase";
+import {
+  getSupabaseSetupMessage,
+  isAuthProviderEnabled,
+  supabase,
+} from "@/lib/supabase";
 import { getUsernameError, normalizeUsername } from "@/lib/username";
 import { AuthContext } from "@/providers/auth-context";
 import type {
@@ -265,6 +269,12 @@ export function SupabaseAuthProvider({ children }: PropsWithChildren) {
 
   const signInWithGoogle = useCallback(async () => {
     const redirectTo = Linking.createURL("auth/callback");
+
+    if ((await isAuthProviderEnabled("google")) === false) {
+      throw new Error(
+        "Google sign-in isn't available right now. Please use email and password.",
+      );
+    }
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
