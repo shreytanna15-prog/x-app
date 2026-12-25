@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { theme } from "@/constants/theme";
-import { isAuthSkipped, skipAuthSession } from "@/lib/auth-config";
+import { isAuthSkipped, isScreenshotMode, skipAuthSession } from "@/lib/auth-config";
 import { configureAuthSession } from "@/lib/auth-session";
 import { bootstrapSkipAuthProfile } from "@/lib/skip-auth-bootstrap";
 import { supabase } from "@/lib/supabase";
+import { screenshotProfile } from "@/mock/screenshot-data";
 import { AuthContext } from "@/providers/auth-context";
 import { SupabaseAuthProvider } from "@/providers/supabase-auth-provider";
 import type { AuthProfile, SignUpPayload } from "@/types/messaging";
@@ -120,7 +121,44 @@ function SkipAuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+configureScreenshotSession();
+
+function configureScreenshotSession() {
+  if (!isScreenshotMode) {
+    return;
+  }
+
+  configureAuthSession({
+    getAccessToken: async () => null,
+    getUserId: () => screenshotProfile.id,
+  });
+}
+
+const screenshotAuthValue = {
+  session: { user: { id: screenshotProfile.id, email: "alex@example.com" } },
+  profile: screenshotProfile,
+  initializing: false,
+  setupIssue: null,
+  needsOnboarding: false,
+  signIn: unsupportedEmailSignIn,
+  signUp: unsupportedEmailSignUp,
+  signInWithGoogle: unsupportedGoogleSignIn,
+  completeOnboarding: unsupportedAccountChange,
+  updateProfile: unsupportedAccountChange,
+  deleteAccount: unsupportedAccountChange,
+  signOut: async () => undefined,
+  refreshProfile: async () => undefined,
+};
+
+function ScreenshotAuthProvider({ children }: PropsWithChildren) {
+  return <AuthContext.Provider value={screenshotAuthValue}>{children}</AuthContext.Provider>;
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
+  if (isScreenshotMode) {
+    return <ScreenshotAuthProvider>{children}</ScreenshotAuthProvider>;
+  }
+
   if (isAuthSkipped) {
     return <SkipAuthProvider>{children}</SkipAuthProvider>;
   }

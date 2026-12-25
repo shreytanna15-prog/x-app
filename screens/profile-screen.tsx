@@ -9,8 +9,10 @@ import { ScreenShell } from '@/components/screen-shell';
 import { theme } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useTabBarSpacing } from '@/hooks/use-tab-bar-spacing';
+import { isScreenshotMode } from '@/lib/auth-config';
 import { syncDeviceContacts } from '@/lib/messaging';
 import { supabase } from '@/lib/supabase';
+import { screenshotFollowCounts } from '@/mock/screenshot-data';
 
 const joinedFormatter = new Intl.DateTimeFormat(undefined, {
   month: 'long',
@@ -31,6 +33,13 @@ export default function ProfileScreen() {
 
   const loadStats = useCallback(async () => {
     if (!profile) {
+      setLoadingStats(false);
+      return;
+    }
+
+    if (isScreenshotMode) {
+      setFollowing(screenshotFollowCounts.following);
+      setFollowers(screenshotFollowCounts.followers);
       setLoadingStats(false);
       return;
     }

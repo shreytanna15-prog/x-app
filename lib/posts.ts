@@ -11,7 +11,13 @@ import {
   supabase,
 } from "@/lib/supabase";
 import { getAuthUserId, requireUserId as requireAuthUserId } from "@/lib/auth-session";
+import { isScreenshotMode } from "@/lib/auth-config";
 import { feedPosts } from "@/mock/data";
+import {
+  getScreenshotComments,
+  screenshotFollowingIds,
+  screenshotPosts,
+} from "@/mock/screenshot-data";
 import type { Post, PostComment } from "@/types/posts";
 
 const POST_MEDIA_BUCKET = "post-media";
@@ -385,6 +391,10 @@ export async function pickPostImages(maxSelection = 6) {
 }
 
 export async function fetchFeedPosts() {
+  if (isScreenshotMode) {
+    return screenshotPosts;
+  }
+
   if (!isSupabaseConfigured) {
     return feedPosts;
   }
@@ -441,6 +451,10 @@ export async function fetchFeedPosts() {
 }
 
 export async function fetchPostsByUserId(userId: string) {
+  if (isScreenshotMode) {
+    return screenshotPosts.filter((post) => post.userId === userId);
+  }
+
   if (!isSupabaseConfigured) {
     throw new Error(getSupabaseSetupMessage() ?? "Supabase is not configured.");
   }
@@ -492,6 +506,10 @@ export async function fetchPostsByUserId(userId: string) {
 }
 
 export async function fetchFollowingUserIds() {
+  if (isScreenshotMode) {
+    return screenshotFollowingIds;
+  }
+
   const viewerId = await getViewerId();
 
   if (!viewerId) {
@@ -513,6 +531,10 @@ export async function fetchFollowingUserIds() {
 export async function fetchPostById(postId: string) {
   if (!postId) {
     return null;
+  }
+
+  if (isScreenshotMode) {
+    return screenshotPosts.find((p) => p.id === postId) ?? null;
   }
 
   const mockPost = feedPosts.find((p) => p.id === postId);
@@ -562,6 +584,10 @@ export async function fetchPostById(postId: string) {
 }
 
 export async function fetchPostComments(postId: string) {
+  if (isScreenshotMode) {
+    return getScreenshotComments(postId);
+  }
+
   if (!isSupabaseConfigured || !postId) {
     return [];
   }
@@ -886,7 +912,7 @@ export async function createPostsWithImages({
 }
 
 export function subscribeToPosts(onChange: () => void) {
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseConfigured || isScreenshotMode) {
     return null;
   }
 

@@ -2,18 +2,22 @@ import { Stack, ThemeProvider, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, LogBox, Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { theme, navigationTheme } from "@/constants/theme";
 import { useAuth } from "@/hooks/use-auth";
-import { isAuthSkipped } from "@/lib/auth-config";
+import { isAuthSkipped, isScreenshotMode } from "@/lib/auth-config";
 import { AuthProvider } from "@/providers/auth-provider";
 import { PresenceProvider } from "@/providers/presence-provider";
 
 SplashScreen.preventAutoHideAsync();
+
+if (isScreenshotMode) {
+  LogBox.ignoreAllLogs();
+}
 
 export const unstable_settings = {
   initialRouteName: "(tabs)",
@@ -41,7 +45,7 @@ function AppNavigation() {
     const onSignInScreen = firstSegment === "sign-in";
     const onOnboardingScreen = firstSegment === "onboarding";
 
-    if (isAuthSkipped) {
+    if (isAuthSkipped || isScreenshotMode) {
       if (onSignInScreen || onOnboardingScreen) {
         router.replace("/(tabs)" as never);
       }

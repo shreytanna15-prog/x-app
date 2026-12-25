@@ -25,7 +25,14 @@ import {
     hashPhoneNumber,
     normalizePhoneNumber,
 } from "@/lib/phone";
-import { isAuthSkipped } from "@/lib/auth-config";
+import { isAuthSkipped, isScreenshotMode } from "@/lib/auth-config";
+import {
+  getScreenshotMessages,
+  getScreenshotThreadDetail,
+  screenshotContactMatches,
+  screenshotDirectory,
+  screenshotThreads,
+} from "@/mock/screenshot-data";
 import { requireUserId } from "@/lib/auth-session";
 import { supabase } from "@/lib/supabase";
 import type {
@@ -92,6 +99,10 @@ export async function resolveThreadMessageMediaUrls(messages: ChatMessageRecord[
 }
 
 export async function fetchInboxThreads() {
+  if (isScreenshotMode) {
+    return screenshotThreads;
+  }
+
   if (await isMockMessagingBranchEnabled()) {
     return fetchMockInboxThreads();
   }
@@ -373,6 +384,10 @@ export async function toggleChatFavourite(peerId: string, isFavourite: boolean) 
 }
 
 export async function fetchContactMatches() {
+  if (isScreenshotMode) {
+    return screenshotContactMatches;
+  }
+
   if (await isMockMessagingBranchEnabled()) {
     return fetchMockContactMatches();
   }
@@ -387,6 +402,10 @@ export async function fetchContactMatches() {
 }
 
 export async function fetchPeopleDirectory() {
+  if (isScreenshotMode) {
+    return screenshotDirectory;
+  }
+
   if (await isMockMessagingBranchEnabled()) {
     return fetchMockPeopleDirectory();
   }
@@ -401,6 +420,10 @@ export async function fetchPeopleDirectory() {
 }
 
 export async function fetchThreadDetail(threadId: string) {
+  if (isScreenshotMode) {
+    return getScreenshotThreadDetail(threadId);
+  }
+
   if (await isMockMessagingBranchEnabled()) {
     return mockFetchThreadDetail(threadId);
   }
@@ -556,6 +579,13 @@ export async function fetchThreadMessagesPage(
   const limit = options.limit ?? THREAD_MESSAGES_PAGE_SIZE;
   const beforeCreatedAt = options.beforeCreatedAt ?? null;
 
+  if (isScreenshotMode) {
+    return {
+      messages: beforeCreatedAt ? [] : getScreenshotMessages(threadId),
+      hasMoreOlder: false,
+    };
+  }
+
   if (!isAuthSkipped) {
     try {
       const { data, error } = await supabase.rpc("get_thread_messages_page", {
@@ -585,6 +615,10 @@ export async function fetchThreadMessagesSince(
   threadId: string,
   sinceCreatedAt: string,
 ): Promise<ChatMessageRecord[]> {
+  if (isScreenshotMode) {
+    return [];
+  }
+
   let rows: ChatMessageRecord[] = [];
 
   try {
@@ -624,7 +658,7 @@ export async function fetchThreadMessagesSince(
 export async function fetchDeliveredMessageTimestamps(
   messageIds: string[],
 ): Promise<Map<string, string>> {
-  if (!messageIds.length) {
+  if (!messageIds.length || isScreenshotMode) {
     return new Map();
   }
 
@@ -736,6 +770,10 @@ export async function fetchThreadMessages(threadId: string) {
 }
 
 export async function upsertDirectThread(targetUserId: string) {
+  if (isScreenshotMode) {
+    return `thread-${targetUserId}`;
+  }
+
   const { data, error } = await supabase.rpc("upsert_direct_thread", {
     target_user_id: targetUserId,
   });
@@ -748,6 +786,10 @@ export async function upsertDirectThread(targetUserId: string) {
 }
 
 export async function markThreadRead(threadId: string) {
+  if (isScreenshotMode) {
+    return;
+  }
+
   const { error } = await supabase.rpc("mark_thread_read", {
     selected_thread_id: threadId,
   });
@@ -758,6 +800,10 @@ export async function markThreadRead(threadId: string) {
 }
 
 export async function acknowledgeIncomingMessages(threadId?: string) {
+  if (isScreenshotMode) {
+    return;
+  }
+
   const { error } = await supabase.rpc("acknowledge_incoming_messages", {
     selected_thread_id: threadId ?? null,
   });

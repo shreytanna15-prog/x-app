@@ -1,5 +1,7 @@
+import { isScreenshotMode } from '@/lib/auth-config';
 import { requireUserId } from '@/lib/auth-session';
 import { supabase } from '@/lib/supabase';
+import { screenshotSpaces } from '@/mock/screenshot-data';
 import type { VoiceSpace, VoiceSpaceParticipant, LiveParticipant } from '@/types/voice-space';
 
 // ─── Space CRUD ───────────────────────────────────────────────
@@ -30,6 +32,10 @@ export async function createVoiceSpace(title: string, isPublic = true): Promise<
 export async function fetchPublicLiveSpaces(): Promise<
   (VoiceSpace & { host_name: string; host_username: string; host_avatar_path: string | null })[]
 > {
+  if (isScreenshotMode) {
+    return screenshotSpaces;
+  }
+
   const { data, error } = await supabase
     .from('voice_spaces')
     .select(

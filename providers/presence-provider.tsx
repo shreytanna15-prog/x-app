@@ -12,6 +12,8 @@ import {
 import { AppState } from "react-native";
 
 import { useAuth } from "@/hooks/use-auth";
+import { isScreenshotMode } from "@/lib/auth-config";
+import { screenshotOnlineIds } from "@/mock/screenshot-data";
 import { updateUserLastSeen, USER_PRESENCE_CHANNEL } from "@/lib/presence";
 import { supabase } from "@/lib/supabase";
 
@@ -66,6 +68,11 @@ export function PresenceProvider({ children }: PropsWithChildren) {
   }, [userId]);
 
   useEffect(() => {
+    if (isScreenshotMode) {
+      setOnlineUserIds(new Set(screenshotOnlineIds));
+      return;
+    }
+
     if (!session || !userId) {
       setOnlineUserIds(new Set());
       return;

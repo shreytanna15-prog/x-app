@@ -1,3 +1,4 @@
+import { isScreenshotMode } from "@/lib/auth-config";
 import { getAuthUserId } from "@/lib/auth-session";
 import { supabase } from "@/lib/supabase";
 import type { EnrichedVoiceCall, VoiceCall } from "@/types/voice-call";
@@ -69,7 +70,7 @@ export async function fetchIncomingRingingCalls(): Promise<
 > {
   const userId = getAuthUserId();
 
-  if (!userId) return [];
+  if (!userId || isScreenshotMode) return [];
 
   const { data, error } = await supabase
     .from("voice_calls")
@@ -102,7 +103,7 @@ export async function fetchIncomingRingingCalls(): Promise<
 export async function fetchActiveCall(): Promise<VoiceCall | null> {
   const userId = getAuthUserId();
 
-  if (!userId) return null;
+  if (!userId || isScreenshotMode) return null;
 
   const { data, error } = await supabase
     .from("voice_calls")
@@ -120,7 +121,7 @@ export async function fetchActiveCall(): Promise<VoiceCall | null> {
 export async function fetchMissedCalls(): Promise<EnrichedVoiceCall[]> {
   const userId = getAuthUserId();
 
-  if (!userId) return [];
+  if (!userId || isScreenshotMode) return [];
 
   const { data, error } = await supabase
     .from("voice_calls")

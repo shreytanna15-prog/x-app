@@ -3,12 +3,18 @@ import * as ImagePicker from 'expo-image-picker';
 import type { Story } from '@/types/stories';
 
 import { getExtensionFromAsset, readAssetArrayBuffer } from './media-upload';
+import { isScreenshotMode } from '@/lib/auth-config';
 import { requireUserId } from '@/lib/auth-session';
+import { screenshotStories } from '@/mock/screenshot-data';
 import { supabase } from './supabase';
 
 const STORY_MEDIA_BUCKET = 'story-media';
 
 export async function fetchStories() {
+  if (isScreenshotMode) {
+    return screenshotStories;
+  }
+
   const { data, error } = await supabase
     .from('stories')
     .select('*, profiles(full_name, avatar_path)')
